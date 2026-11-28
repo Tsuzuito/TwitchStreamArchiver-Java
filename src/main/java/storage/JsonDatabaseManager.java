@@ -19,10 +19,12 @@ public class JsonDatabaseManager {
 
     private static Path currentFilePath;
     private static Path userFolderPath;
+    private static String userName;
 
     private JsonDatabaseManager() {}
 
     public static Path getUserFolderPath() { return userFolderPath; }
+    public static String currentChannelName() { return userName; }
 
     public static List<VodRecord> getUndownloadedVods(){
         return loadVods()
@@ -91,6 +93,7 @@ public class JsonDatabaseManager {
             Files.createDirectories(userFolderPath);
 
             currentFilePath = userFolderPath.resolve(username + ".json");
+            userName = username;
 
             // create a file with a username
             if (!Files.exists(currentFilePath)) {

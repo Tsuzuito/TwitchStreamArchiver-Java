@@ -38,7 +38,7 @@ public class DownloaderService {
                     userFolderPath.resolve("ffmpeg.exe");
 
             if (isTwitchDownloaderInstalled() && isFFMpegInstalled()) {
-                System.out.println("TwitchDownloaderCLI initialized!");
+                System.out.println("TwitchDownloaderCLI and FFmpeg initialized!");
             } else {
                 System.out.println("FFmpeg or TwitchDownloaderCLI is not installed!");
                 System.out.println("TwitchDownloader: https://github.com/lay295/TwitchDownloader/releases");
@@ -57,13 +57,11 @@ public class DownloaderService {
     }
 
     public boolean isTwitchDownloaderInstalled() {
-        return twitchDownloaderCLIFilePath != null
-                && Files.isRegularFile(twitchDownloaderCLIFilePath);
+        return twitchDownloaderCLIFilePath != null && Files.isRegularFile(twitchDownloaderCLIFilePath);
     }
 
     public boolean isFFMpegInstalled() {
-        return ffmpegFilePath != null
-                && Files.isRegularFile(ffmpegFilePath);
+        return ffmpegFilePath != null && Files.isRegularFile(ffmpegFilePath);
     }
 
     public boolean startTwitchDownloaderCLI(String ID) {
@@ -118,8 +116,7 @@ public class DownloaderService {
             return false;
 
         } catch (Exception e) {
-            System.err.println("Error handling TwitchDownloaderCLI.exe: "
-                    + e.getMessage());
+            System.err.println("Error handling TwitchDownloaderCLI.exe: " + e.getMessage());
 
             return false;
         }

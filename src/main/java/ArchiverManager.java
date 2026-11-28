@@ -5,12 +5,16 @@ import twitch.DownloaderService;
 import youtube.YouTubeUploadService;
 import com.google.api.services.youtube.YouTube;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class ArchiverManager {
 
@@ -19,11 +23,16 @@ public class ArchiverManager {
     private final YouTube youtube;
     private final UploadLimitManager uploadLimitManager;
 
+    private final Path videoDescriptionFilePath;
+
     public ArchiverManager(DownloaderService downloader, YouTubeUploadService uploader, YouTube youtube) throws Exception{
         this.downloader = downloader;
         this.uploader = uploader;
         this.youtube = youtube;
         this.uploadLimitManager = new UploadLimitManager();
+
+        videoDescriptionFilePath = JsonDatabaseManager.getUserFolderPath()
+                .resolve(JsonDatabaseManager.currentChannelName() + "VideoDescription.txt");
     }
 
     public void start() {
@@ -140,12 +149,52 @@ public class ArchiverManager {
         return prefix + cleanYouTubeText(fullTitle);
     }
 
-    private String createDescription(String fullTitle, VodRecord vod, String streamDate){
-        return cleanYouTubeText(fullTitle)
+    private String createDescription(String fullTitle, VodRecord vod, String streamDate) {
+        String defaultDescription = cleanYouTubeText(fullTitle)
                 + "\n\nDate: " + streamDate
                 + "\nVOD Link: " + shortenUrl(vod.getUrl())
                 + "\nChannel link: " + shortenUrl(vod.getChannelUrl())
                 + "\n\n";
+
+        if(videoDescriptionFilePath == null) { return defaultDescription; }
+
+        try {
+            if(!Files.exists(videoDescriptionFilePath)){
+                String defaultTemplate = """
+                        {title}
+
+                        Date: {date}
+                        VOD Link: {vodUrl}
+                        Channel link: {channelUrl}
+                        """;
+                Files.writeString(videoDescriptionFilePath, defaultTemplate);
+
+                return defaultDescription;
+            }
+
+            if(Files.size(videoDescriptionFilePath) == 0) { return defaultDescription; }
+
+            String template = Files.readString(videoDescriptionFilePath);
+
+            Map<String, String> values = new LinkedHashMap<>();
+            values.put("title", cleanYouTubeText(fullTitle));
+            values.put("date", Objects.toString(streamDate, ""));
+            values.put("vodUrl", shortenUrl(vod.getUrl()));
+            values.put("channelUrl", shortenUrl(vod.getChannelUrl()));
+            values.put("id", vod != null ? Objects.toString(vod.getId(), "") : "");
+
+            for(Map.Entry<String, String> entry : values.entrySet()){
+                String placeholder = "{" + entry.getKey() + "}";
+                template = template.replace(placeholder, entry.getValue());
+            }
+
+            return template;
+
+        } catch (IOException e){
+            System.err.println("Cannot read description template, used default: " + e.getMessage());
+
+            return defaultDescription;
+        }
     }
 
     private String cleanYouTubeText(String text) {
