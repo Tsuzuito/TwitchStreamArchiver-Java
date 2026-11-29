@@ -62,6 +62,10 @@ public class Main {
 
             downloader.initializeTwitchDownloaderCLI();
 
+            ArchiverManager archiverManager = new ArchiverManager();
+            archiverManager.createDefaultDescriptionFileOnFirstLaunch();
+
+
             if (!downloader.isTwitchDownloaderInstalled() || !downloader.isFFMpegInstalled()){
 
                 System.err.println("Cannot start archiving process!");
@@ -70,11 +74,9 @@ public class Main {
 
             YouTubeUploadService uploader = new YouTubeUploadService();
 
-            ArchiverManager archiverManager = new ArchiverManager(
-                    downloader,
-                    uploader,
-                    youtube
-            );
+            archiverManager.setDownloader(downloader);
+            archiverManager.setYoutube(youtube);
+            archiverManager.setUploader(uploader);
 
             archiverManager.start();
 

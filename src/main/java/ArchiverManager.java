@@ -18,21 +18,41 @@ import java.util.Objects;
 
 public class ArchiverManager {
 
-    private final DownloaderService downloader;
-    private final YouTubeUploadService uploader;
-    private final YouTube youtube;
+    private DownloaderService downloader;
+    private YouTubeUploadService uploader;
+    private YouTube youtube;
     private final UploadLimitManager uploadLimitManager;
 
     private final Path videoDescriptionFilePath;
 
-    public ArchiverManager(DownloaderService downloader, YouTubeUploadService uploader, YouTube youtube) throws Exception{
-        this.downloader = downloader;
-        this.uploader = uploader;
-        this.youtube = youtube;
+    private String defaultTemplate;
+
+    public ArchiverManager() throws Exception{
         this.uploadLimitManager = new UploadLimitManager();
 
         videoDescriptionFilePath = JsonDatabaseManager.getUserFolderPath()
                 .resolve(JsonDatabaseManager.currentChannelName() + "VideoDescription.txt");
+    }
+
+    public void setDownloader(DownloaderService downloader){ this.downloader=downloader; }
+    public void setYoutube(YouTube youtube){ this.youtube=youtube; }
+    public void setUploader(YouTubeUploadService uploader){ this.uploader=uploader; }
+
+    public void createDefaultDescriptionFileOnFirstLaunch(){
+        try {
+            if(!Files.exists(videoDescriptionFilePath) || Files.size(videoDescriptionFilePath) <= 0){
+                defaultTemplate = """
+                        {title}
+
+                        Date: {date}
+                        VOD Link: {vodUrl}
+                        Channel link: {channelUrl}
+                        """;
+                Files.writeString(videoDescriptionFilePath, defaultTemplate);
+            }
+        } catch (Exception e){
+            System.err.println("Error: " + e);
+        }
     }
 
     public void start() {
@@ -160,7 +180,7 @@ public class ArchiverManager {
 
         try {
             if(!Files.exists(videoDescriptionFilePath)){
-                String defaultTemplate = """
+                defaultTemplate = """
                         {title}
 
                         Date: {date}
